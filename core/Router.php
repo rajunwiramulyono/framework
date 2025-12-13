@@ -2,33 +2,77 @@
 
 namespace Core;
 
+use Closure;
+use App\Exceptions\ControllerException;
+
 class Router {
-    private $routes = [];
+    private array $routes = [];
+    private Request $request;
+
+    public function __construct(Request $request) {
+        $this->request = $request;
+        require_once __DIR__ . '/../routes/web.php';
+    }
 
     public function get($path, $handler) {
         $this->routes['GET'][$path] = $handler;
     }
     public function post($path, $handler) {
-        $routes['POST'][$path] = $handler;
+        $this->routes['POST'][$path] = $handler;
     }
     
-    public function resolve() {
-        $method = $_SERVER['REQUEST_METHOD'];
-        $path = $_SERVER['REQUEST_URI'];
+    public function process(): Response {
+        $method = $this->request->method();
+        $path = $this->request->path();
 
         $handler = $this->routes[$method][$path] ?? false;
 
         if ( !$handler ) {
-            http_response_code(404);
-            die("Page Not Found");
+            return new Response('Page Not Found', 404);
         }
 
-        if ( is_array($handler) ) {
-            $controller = new $handler[0]();
-            return call_user_func([$controller, $handler[1]]);
+        $response = $this->identify_handler($handler);
+
+        return $this->normalize_response($response);        
+    }
+
+    private function identify_handler($handler): string {
+        if ( $handler instanceof Closure ) {
+            return $handler();
+        }
+        if ( is_string($handler) ) {
+            return $this->run_controller($handler);
         }
 
-        return call_user_func($handler);
+        throw new ControllerException('Handler Not Found');
+    }
+
+    private function run_controller($handler): string {
+        // Controller@Method
+        [$class, $method] = explode('@', $handler);
+
+        $class = 'App\\Controllers\\' . $class;
+
+        if ( !class_exists($class) ) {
+            throw new ControllerException("Class $class Not Found");
+        }
+
+        if ( !method_exists($class, $method) ) {
+            throw new ControllerException("Method $method Not Found in $class");
+        }
+
+        $instance = new $class;
+
+        return $instance->$method();
+    }
+
+
+    private function normalize_response($response): Response {
+        if ( $response instanceof Response ) {
+            return $response;
+        }
+
+        return new Response($response);
     }
 
 }

@@ -2,14 +2,20 @@
 
 namespace Core;
 
-class App {
-    public static Router $router;
-    
-    public function __construct() {
-        self::$router = new Router();
-    }
+use Throwable;
 
+class App {
     public function run() {
-        echo self::$router->resolve();
+        try {
+            $request = new Request;
+    
+            $router = new Router($request);
+    
+            $response = $router->process();
+    
+            $response->send();
+        } catch (BaseException $e) {
+            $e->handle();
+        }
     }
 }

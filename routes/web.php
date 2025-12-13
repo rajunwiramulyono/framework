@@ -1,6 +1,5 @@
 <?php
 
-use Core\App;
-use App\Controllers\HomeController;
+require_once __DIR__ . "/../app/Controllers/HomeController.php";
 
-App::$router->get("/", [HomeController::class, 'index']);
+$this->get("/", 'HomeController@index');
