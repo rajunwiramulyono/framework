@@ -3,9 +3,11 @@
 namespace App\Controllers;
 
 use Core\Controller;
+use Core\Intent\ResponseIntent;
 
 class HomeController extends Controller {
-    public function index() {
-        return parent::view('home', ['title' => 'Home Page']);
+    public function Index() {
+        $content = $this->get_view('home', ['title' => 'Home Page']);
+        return new ResponseIntent($content);
     }
 }
