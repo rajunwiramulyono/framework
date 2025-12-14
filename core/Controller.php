@@ -4,8 +4,16 @@ namespace Core;
 
 use Core\View;
 
-class Controller {
-    public function view($file, $data) {
-        return View::render($file, $data);
+abstract class Controller {
+    protected View $view;
+
+    public function __construct($view) {
+        $this->view = $view;
+    }
+
+    public function get_view($file, $data = [], $layout = null) {
+        $this->view->setpage($file, $data);
+        $layout ? $this->view->setlayout($layout) : null;
+        return $this->view->render();
     }
 }

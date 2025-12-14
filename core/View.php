@@ -2,18 +2,43 @@
 
 namespace Core;
 
+use App\Exceptions\ViewException;
+
 class View {
-    public static function render($file, $data) {
-        extract($data);
+    private $layout = 'main'; 
+    private $page = 'home';
+    private $data = [];
 
-        $file = __DIR__ . "/../app/Views/" . $file . ".php";
+    public function setpage($page, $data = []) {
+        $this->page = $page;
+        $this->data = $data;
+    }
 
-        if ( !file_exists($file) ) {
-            die("File Not Found");
+    public function setlayout($layout) {
+        $this->layout = $layout;
+    }
+
+    public function render() {
+        
+        $file_page = __DIR__ . "/../app/Views/page/" . $this->page . ".php";
+        $file_layout = __DIR__ . "/../app/Views/layout/" . $this->layout . ".php";
+        
+        if ( !file_exists($file_page) ) {
+            throw new ViewException("File Page $file_page Not Found");
         }
+        
+        if ( !file_exists($file_layout) ) {
+            throw new ViewException("File Layout $file_layout Not Found");
+        }
+        
+        extract($this->data);
+        
+        ob_start();
+        include_once $file_page;
+        $lmain = ob_get_clean();
 
         ob_start();
-        include $file;
+        include $file_layout;
         return ob_get_clean();
     }
 

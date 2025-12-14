@@ -2,8 +2,8 @@
 
 namespace Core;
 
-use Closure;
-use App\Exceptions\ControllerException;
+use App\Exceptions\RouterException;
+use Core\Intent\RedirectIntent;
 
 class Router {
     private array $routes = [];
@@ -20,59 +20,44 @@ class Router {
     public function post($path, $handler) {
         $this->routes['POST'][$path] = $handler;
     }
-    
-    public function process(): Response {
+
+    public function routing(): array | RedirectIntent {
         $method = $this->request->method();
         $path = $this->request->path();
 
         $handler = $this->routes[$method][$path] ?? false;
 
         if ( !$handler ) {
-            return new Response('Page Not Found', 404);
+            // throw new RouterException('404 Not Found', 404);
+            return new RedirectIntent('/');
         }
-
-        $response = $this->identify_handler($handler);
-
-        return $this->normalize_response($response);        
+        
+        return $this->identify_handler($handler);
+     
     }
 
-    private function identify_handler($handler): string {
-        if ( $handler instanceof Closure ) {
-            return $handler();
-        }
+    private function identify_handler($handler) {
         if ( is_string($handler) ) {
-            return $this->run_controller($handler);
+            return $this->get_controller($handler);
         }
 
-        throw new ControllerException('Handler Not Found');
+        throw new RouterException('Handler Not Found');
     }
 
-    private function run_controller($handler): string {
+    private function get_controller($handler): array {
         // Controller@Method
         [$class, $method] = explode('@', $handler);
 
         $class = 'App\\Controllers\\' . $class;
 
         if ( !class_exists($class) ) {
-            throw new ControllerException("Class $class Not Found");
+            throw new RouterException("Class $class Not Found");
         }
 
         if ( !method_exists($class, $method) ) {
-            throw new ControllerException("Method $method Not Found in $class");
+            throw new RouterException("Method $method Not Found in $class");
         }
 
-        $instance = new $class;
-
-        return $instance->$method();
+        return [$class, $method];
     }
-
-
-    private function normalize_response($response): Response {
-        if ( $response instanceof Response ) {
-            return $response;
-        }
-
-        return new Response($response);
-    }
-
 }
